@@ -69,7 +69,7 @@ main { padding: 20px 24px; max-width: 1000px; margin: 0 auto; }
     <span class="title" id="now"></span>
     <button class="btn" id="playBtn">▶ 播放整篇</button>
     <button class="btn secondary" id="stopBtn">■ 停止</button>
-    <button class="btn secondary" id="contBtn">🎧 连续播放：关</button>
+    <button class="btn secondary" id="contBtn">🔁 循环播放：关</button>
     <button class="btn secondary" id="hideZh">隐藏中文</button>
     <button class="btn secondary" id="hideJp">隐藏日文</button>
     <span class="status" id="status"></span>
@@ -151,7 +151,7 @@ function playSeq(i, run) {
   const list = allSents();
   if (i >= list.length) {
     clearHL();
-    if (continuous) { playNextChapter(); return; }
+    if (continuous) { repeatChapter(); return; }
     setStatus("播放完毕");
     return;
   }
@@ -175,32 +175,25 @@ function playArticle() {
 
 audio.addEventListener("ended", () => {
   if (nextAction) { const f = nextAction; nextAction = null; f(); }
-  else if (continuous) playNextChapter();
+  else if (continuous) repeatChapter();
   else setStatus("播放完毕");
 });
 
-// ---- 连续播放（适合戴耳机）----
+// ---- 循环播放（适合戴耳机）----
 let continuous = false;
 
 function toggleContinuous() {
   continuous = !continuous;
   const b = document.getElementById("contBtn");
-  b.textContent = "🎧 连续播放：" + (continuous ? "开" : "关");
+  b.textContent = "🔁 循环播放：" + (continuous ? "开" : "关");
   b.classList.toggle("on", continuous);
-  setStatus(continuous ? "已开启连续播放：一章播完自动接下一章" : "已关闭连续播放");
+  setStatus(continuous ? "已开启循环播放：当前文章播完后会从头再播" : "已关闭循环播放");
 }
 
-// 播完当前章节后，自动播放下一章；最后一章播完则停止
-function playNextChapter() {
-  if (current + 1 >= ARTICLES.length) {
-    clearHL();
-    setStatus("全部章节播放完毕");
-    return;
-  }
-  current++;
-  render();
+// 循环：当前章节播完后从头再播同一篇
+function repeatChapter() {
   playArticle();
-  setStatus(`连续播放：${ARTICLES[current].title}`);
+  setStatus(`循环播放：${ARTICLES[current].title}`);
 }
 
 // 锁屏/耳机上的播放控制（上一章、下一章、播放、暂停）
