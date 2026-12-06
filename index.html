@@ -69,7 +69,7 @@ main { padding: 20px 24px; max-width: 1000px; margin: 0 auto; }
     <span class="title" id="now"></span>
     <button class="btn" id="playBtn">▶ 播放整篇</button>
     <button class="btn secondary" id="stopBtn">■ 停止</button>
-    <button class="btn secondary" id="contBtn">🔁 循环播放：关</button>
+    <button class="btn secondary" id="contBtn">🔁 单句循环：关</button>
     <button class="btn secondary" id="hideZh">隐藏中文</button>
     <button class="btn secondary" id="hideJp">隐藏日文</button>
     <span class="status" id="status"></span>
@@ -139,10 +139,23 @@ function playLine(i, cb) {
   audio.play().catch(() => setStatus("无法播放，请重试"));
 }
 
+// 单句播放；开启单句循环时，播完自动重播同一句
 function playSentence(i) {
   stopAll();
-  playLine(i, null);
-  setStatus("正在播放这一句");
+  playSentenceAt(i);
+}
+
+function playSentenceAt(i) {
+  playLine(i, () => {
+    if (loopSent) {
+      setTimeout(() => { if (loopSent) playSentenceAt(i); }, 900);
+    } else {
+      clearHL();
+      setStatus("播放完毕");
+    }
+  });
+  highlight(i);
+  setStatus(loopSent ? `单句循环中（第 ${i + 1} 句）` : "正在播放这一句");
 }
 
 // 没有整篇音频（周总章节）时，按句子连续播放
@@ -151,7 +164,6 @@ function playSeq(i, run) {
   const list = allSents();
   if (i >= list.length) {
     clearHL();
-    if (continuous) { repeatChapter(); return; }
     setStatus("播放完毕");
     return;
   }
@@ -175,25 +187,18 @@ function playArticle() {
 
 audio.addEventListener("ended", () => {
   if (nextAction) { const f = nextAction; nextAction = null; f(); }
-  else if (continuous) repeatChapter();
   else setStatus("播放完毕");
 });
 
-// ---- 循环播放（适合戴耳机）----
-let continuous = false;
+// ---- 单句循环（适合戴耳机反复练一句）----
+let loopSent = false;
 
-function toggleContinuous() {
-  continuous = !continuous;
+function toggleLoop() {
+  loopSent = !loopSent;
   const b = document.getElementById("contBtn");
-  b.textContent = "🔁 循环播放：" + (continuous ? "开" : "关");
-  b.classList.toggle("on", continuous);
-  setStatus(continuous ? "已开启循环播放：当前文章播完后会从头再播" : "已关闭循环播放");
-}
-
-// 循环：当前章节播完后从头再播同一篇
-function repeatChapter() {
-  playArticle();
-  setStatus(`循环播放：${ARTICLES[current].title}`);
+  b.textContent = "🔁 单句循环：" + (loopSent ? "开" : "关");
+  b.classList.toggle("on", loopSent);
+  setStatus(loopSent ? "已开启单句循环：点「播放这句」后会一直重复这一句" : "已关闭单句循环");
 }
 
 // 锁屏/耳机上的播放控制（上一章、下一章、播放、暂停）
@@ -347,7 +352,7 @@ function toggle(cls, other, btnId, otherId) {
 
 document.getElementById("playBtn").onclick = playArticle;
 document.getElementById("stopBtn").onclick = stopAll;
-document.getElementById("contBtn").onclick = toggleContinuous;
+document.getElementById("contBtn").onclick = toggleLoop;
 document.getElementById("hideZh").onclick = () => toggle("hide-zh", "hide-jp", "hideZh", "hideJp");
 document.getElementById("hideJp").onclick = () => toggle("hide-jp", "hide-zh", "hideJp", "hideZh");
 document.getElementById("pickA").onclick = () => pick("A");
