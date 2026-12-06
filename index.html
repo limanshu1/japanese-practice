@@ -69,6 +69,7 @@ main { padding: 20px 24px; max-width: 1000px; margin: 0 auto; }
     <span class="title" id="now"></span>
     <button class="btn" id="playBtn">▶ 播放整篇</button>
     <button class="btn secondary" id="stopBtn">■ 停止</button>
+    <button class="btn secondary" id="contBtn">🎧 连续播放：关</button>
     <button class="btn secondary" id="hideZh">隐藏中文</button>
     <button class="btn secondary" id="hideJp">隐藏日文</button>
     <span class="status" id="status"></span>
@@ -148,7 +149,12 @@ function playSentence(i) {
 function playSeq(i, run) {
   if (run !== seqRun) return;
   const list = allSents();
-  if (i >= list.length) { clearHL(); setStatus("播放完毕"); return; }
+  if (i >= list.length) {
+    clearHL();
+    if (continuous) { playNextChapter(); return; }
+    setStatus("播放完毕");
+    return;
+  }
   highlight(i);
   setStatus(`连续播放 ${i + 1} / ${list.length}`);
   playLine(i, () => setTimeout(() => playSeq(i + 1, run), 600));
@@ -157,6 +163,7 @@ function playSeq(i, run) {
 function playArticle() {
   stopAll();
   const a = ARTICLES[current];
+  setMediaSession(a.title);
   if (a.file) {
     audio.src = a.file;
     setStatus("正在播放整篇…");
@@ -168,8 +175,43 @@ function playArticle() {
 
 audio.addEventListener("ended", () => {
   if (nextAction) { const f = nextAction; nextAction = null; f(); }
+  else if (continuous) playNextChapter();
   else setStatus("播放完毕");
 });
+
+// ---- 连续播放（适合戴耳机）----
+let continuous = false;
+
+function toggleContinuous() {
+  continuous = !continuous;
+  const b = document.getElementById("contBtn");
+  b.textContent = "🎧 连续播放：" + (continuous ? "开" : "关");
+  b.classList.toggle("on", continuous);
+  setStatus(continuous ? "已开启连续播放：一章播完自动接下一章" : "已关闭连续播放");
+}
+
+// 播完当前章节后，自动播放下一章；最后一章播完则停止
+function playNextChapter() {
+  if (current + 1 >= ARTICLES.length) {
+    clearHL();
+    setStatus("全部章节播放完毕");
+    return;
+  }
+  current++;
+  render();
+  playArticle();
+  setStatus(`连续播放：${ARTICLES[current].title}`);
+}
+
+// 锁屏/耳机上的播放控制（上一章、下一章、播放、暂停）
+function setMediaSession(title) {
+  if (!("mediaSession" in navigator)) return;
+  navigator.mediaSession.metadata = new MediaMetadata({ title, artist: "日语口语学习" });
+  navigator.mediaSession.setActionHandler("play", () => audio.play());
+  navigator.mediaSession.setActionHandler("pause", () => audio.pause());
+  navigator.mediaSession.setActionHandler("nexttrack", () => { stopAll(); if (current + 1 < ARTICLES.length) { current++; render(); playArticle(); } });
+  navigator.mediaSession.setActionHandler("previoustrack", () => { stopAll(); if (current > 0) { current--; render(); playArticle(); } });
+}
 audio.addEventListener("error", () => setStatus("音频加载失败"));
 
 // ---- 角色练习 ----
@@ -312,6 +354,7 @@ function toggle(cls, other, btnId, otherId) {
 
 document.getElementById("playBtn").onclick = playArticle;
 document.getElementById("stopBtn").onclick = stopAll;
+document.getElementById("contBtn").onclick = toggleContinuous;
 document.getElementById("hideZh").onclick = () => toggle("hide-zh", "hide-jp", "hideZh", "hideJp");
 document.getElementById("hideJp").onclick = () => toggle("hide-jp", "hide-zh", "hideJp", "hideZh");
 document.getElementById("pickA").onclick = () => pick("A");
