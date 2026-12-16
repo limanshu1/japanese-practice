@@ -92,6 +92,13 @@ main { padding: 20px 24px; max-width: 1040px; margin: 0 auto; flex: 1; min-width
 .gram-jp ruby rt { font-size: 9px; color: #6b7280; }
 .gram-zh { display: block; font-size: 12.5px; color: #6b7280; line-height: 1.5; }
 .gram-tip { font-size: 12.5px; color: #8a5a00; background: #fff8e1; border-radius: 6px; padding: 6px 10px; margin-top: 8px; line-height: 1.6; }
+/* Center the visible sidebar and article together, including the 24px gutter. */
+@media (min-width: 1328px) {
+  :root { --desktop-edge: calc((100% - 1304px) / 2); }
+  header { padding-left: calc(var(--desktop-edge) + 12px); }
+  #sidebar { left: var(--desktop-edge); border-left: 1px solid #e2e5ee; }
+  main { margin-left: calc(var(--desktop-edge) + 288px); flex: 0 0 1016px; padding-right: 0; }
+}
 @media (max-width: 1080px) {
   .head { display: none; }
   .row { grid-template-columns: 1fr; row-gap: 4px; }
